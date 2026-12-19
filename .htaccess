@@ -1,0 +1,25 @@
+Options -Indexes
+DirectoryIndex index.php
+
+RewriteEngine On
+
+# Clean, readable application routes
+RewriteRule ^api/([^/]+)/?$ api.php?action=$1 [QSA,L]
+RewriteRule ^(dashboard|html|amp|smtp|templates|history|queue|settings|about)/?$ index.php?page=$1 [QSA,L]
+
+# Hide direct PHP entry names where clean routes are available
+RewriteCond %{THE_REQUEST} \s/+index\.php(?:\?[^\s]*)?\s [NC]
+RewriteRule ^index\.php$ / [R=301,L]
+
+# Custom error pages
+ErrorDocument 400 /error.php?code=400
+ErrorDocument 403 /error.php?code=403
+ErrorDocument 404 /error.php?code=404
+ErrorDocument 500 /error.php?code=500
+ErrorDocument 503 /error.php?code=503
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>

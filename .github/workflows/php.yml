@@ -1,0 +1,36 @@
+name: PHP checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: mbstring, openssl, pdo_sqlite, sqlite3
+
+      - name: Lint PHP files
+        run: find . -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Start PHP server
+        run: php -S 127.0.0.1:8080 -t . &
+
+      - name: Check homepage and API
+        run: |
+          for attempt in 1 2 3 4 5; do
+            curl --fail --silent --show-error http://127.0.0.1:8080/ >/dev/null && break
+            sleep 1
+          done
+          curl --fail --silent --show-error 'http://127.0.0.1:8080/api.php?action=state' >/dev/null

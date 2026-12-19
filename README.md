@@ -1,32 +1,36 @@
-# React + TypeScript + Vite
+# MAILFORGE PHP
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+MAILFORGE is a pure PHP, HTML, CSS and JavaScript email composer.
 
-Currently, two official plugins are available:
+## Requirements
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- PHP 8.2 or newer
+- PHP extensions: `mbstring`, `openssl`, `pdo_sqlite`, `sqlite3`
+- Apache with `mod_rewrite` and `mod_headers` for clean URLs, or PHP's built-in server
 
-## React Compiler
+## Run locally
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+php -S 127.0.0.1:8080 -t .
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Open `http://127.0.0.1:8080/`.
+
+## Features
+
+- HTML and AMP email composers
+- Live preview
+- HTML/CSS/AMP import and export
+- Drafts, templates, queue and submission history
+- SQLite storage
+- SMTP profiles and AES-256-GCM credential encryption
+- TLS verification and PLAIN, LOGIN or CRAM-MD5 authentication
+- CSRF protection and security headers
+- Clean routes and custom error pages
+
+## GitHub hosting
+
+GitHub Pages supports static files only and cannot execute PHP or SQLite.
+Use a PHP-capable host such as a VPS, shared hosting, Render, Railway or a container platform.
+
+The GitHub Actions workflow in `.github/workflows/php.yml` validates PHP syntax and starts the application with PHP's built-in server.
