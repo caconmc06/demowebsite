@@ -89,6 +89,17 @@ export default function App() {
   const [minimapEnabled,setMinimapEnabled]=useState(()=>localStorage.getItem('mailforge:minimap')!== 'false')
   const [theme,setTheme]=useState<'Dark'|'Light'>((localStorage.getItem('mailforge:theme') as 'Dark'|'Light')||'Dark')
   const [defaultEditor,setDefaultEditor]=useState<Engine>((localStorage.getItem('mailforge:default-editor') as Engine)||'html')
+  const [tab,setTab]=useState<'html'|'css'|'source'>('html')
+  const [form,setForm]=useState({id:'',name:'',host:'',port:587,username:'',password:'',encryption:'STARTTLS',auth_method:'PLAIN',connect_timeout_ms:30000,read_timeout_ms:30000,verify_tls:true,is_default:true})
+  const [fontSize,setFontSize]=useState(editorFontSize)
+  const [minimap,setMinimap]=useState(minimapEnabled)
+  const [themeChoice,setThemeChoice]=useState(theme)
+  const [defaultChoice,setDefaultChoice]=useState(defaultEditor)
+
+  function navigateTo(next:Page) {
+    setPage(next)
+    if (next === 'html' || next === 'amp') setEngine(next)
+  }
 
   useEffect(() => {
     refreshProfiles()
@@ -134,7 +145,9 @@ export default function App() {
       if (darkPreview) source = source.replace('<body', '<body style="background:#111827;color:#e5e7eb"')
       return source
     }
-    return amp || '<body style="font-family:sans-serif;padding:24px">AMP source is empty</body>'
+    return (amp || '<body style="font-family:sans-serif;padding:24px">AMP source is empty</body>')
+      .replace(/<script\b[^>]*src=["']https:\/\/cdn\.ampproject\.org\/v0\.js["'][^>]*>[\s\S]*?<\/script>/gi, '')
+      .replace(/<style\b[^>]*amp4email-boilerplate[^>]*>[\s\S]*?<\/style>/gi, '')
   },[engine,html,css,amp,darkPreview])
 
   function notify(message:string) { setToast(message) }
@@ -232,8 +245,8 @@ export default function App() {
   function renderComposer() {
     return <div className="card" style={{marginBottom:14}}>
       <div className="tabs">
-        <button className={`tab ${engine==='html'?'active':''}`} onClick={()=>setEngine('html')}>HTML Engine</button>
-        <button className={`tab ${engine==='amp'?'active':''}`} onClick={()=>setEngine('amp')}>AMP Engine</button>
+        <button className={`tab ${engine==='html'?'active':''}`} onClick={()=>navigateTo('html')}>HTML Engine</button>
+        <button className={`tab ${engine==='amp'?'active':''}`} onClick={()=>navigateTo('amp')}>AMP Engine</button>
       </div>
       <div className="grid grid-2">
         <div className="field"><label>Sender name</label><input className="input" value={composer.senderName} onChange={e=>setComposer({...composer,senderName:e.target.value})}/></div>
@@ -255,10 +268,8 @@ export default function App() {
     </div>
   }
 
-  function EditorPage({ampMode=false}:{ampMode?:boolean}) {
+  function EditorPage({ampMode=false}:{ampMode?:boolean} = {}) {
     const modeEngine=ampMode?'amp':'html'
-    useEffect(()=>setEngine(modeEngine),[modeEngine])
-    const [tab,setTab]=useState<'html'|'css'|'source'>('html')
     async function validate() {
       try {
         if (!isTauri()) {
@@ -343,7 +354,6 @@ export default function App() {
   }
 
   function SmtpPage() {
-    const [form,setForm]=useState({id:'',name:'',host:'',port:587,username:'',password:'',encryption:'STARTTLS',auth_method:'PLAIN',connect_timeout_ms:30000,read_timeout_ms:30000,verify_tls:true,is_default:true})
     async function save() {
       try {
         if (!isTauri()) {
@@ -429,7 +439,7 @@ export default function App() {
         {[['Total submissions',history.length,Mail],['Successful',success,Send],['Failed',failed,Activity],['Pending',0,Box]].map(([label,value,Icon]:any)=><div className="card metric" key={label}><div><div className="metric-label">{label}</div><div className="metric-value">{value}</div></div><Icon size={18} color="#38bdf8"/></div>)}
       </div>
       <div className="grid grid-2" style={{marginTop:14}}>
-        <div className="card"><h3 style={{marginTop:0}}>Quick actions</h3><div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button className="btn-primary btn" onClick={()=>setPage('html')}><Plus size={14}/> HTML email</button><button className="btn" onClick={()=>setPage('amp')}><Plus size={14}/> AMP email</button><button className="btn" onClick={()=>setPage('smtp')}><Server size={14}/> SMTP</button></div></div>
+        <div className="card"><h3 style={{marginTop:0}}>Quick actions</h3><div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button className="btn-primary btn" onClick={()=>navigateTo('html')}><Plus size={14}/> HTML email</button><button className="btn" onClick={()=>navigateTo('amp')}><Plus size={14}/> AMP email</button><button className="btn" onClick={()=>navigateTo('smtp')}><Server size={14}/> SMTP</button></div></div>
         <div className="card"><h3 style={{marginTop:0}}>SMTP connection</h3><div style={{display:'flex',alignItems:'center',gap:8}}><span className="status-dot"/><span>{profiles.length?'Profiles configured':'No profile configured'}</span></div></div>
       </div>
       <div className="card" style={{marginTop:14}}><h3 style={{marginTop:0}}>Recent activity</h3><table className="table"><thead><tr><th>Engine</th><th>Subject</th><th>Recipients</th><th>Status</th><th>Time</th></tr></thead><tbody>{history.slice(0,8).map(h=><tr key={h.id}><td><span className="badge">{h.engine.toUpperCase()}</span></td><td>{h.subject}</td><td>{h.recipients}</td><td><span className={`badge ${h.status==='accepted'?'success':'failed'}`}>{h.status}</span></td><td>{new Date(h.created_at).toLocaleString()}</td></tr>)}</tbody></table></div>
@@ -461,7 +471,7 @@ export default function App() {
     }
     function loadTemplate(record:TemplateRecord) {
       setEngine(record.engine); setHtml(record.html); setCss(record.css); setAmp(record.amp); setAmpCss(record.ampCss)
-      setPage(record.engine==='amp'?'amp':'html')
+      navigateTo(record.engine==='amp'?'amp':'html')
       notify(`Loaded template: ${record.name}`)
     }
     function deleteTemplate(id:string) {
@@ -474,10 +484,6 @@ export default function App() {
   }
 
   function SettingsPage() {
-    const [fontSize,setFontSize]=useState(editorFontSize)
-    const [minimap,setMinimap]=useState(minimapEnabled)
-    const [themeChoice,setThemeChoice]=useState(theme)
-    const [defaultChoice,setDefaultChoice]=useState(defaultEditor)
     function saveSettings() {
       localStorage.setItem('mailforge:font-size',String(fontSize))
       localStorage.setItem('mailforge:minimap',String(minimap))
@@ -497,18 +503,18 @@ export default function App() {
     </div></>
   }
 
-  const content = page==='dashboard'?<Dashboard/>:
-    page==='html'?<EditorPage/>:
-    page==='amp'?<EditorPage ampMode/>:
-    page==='smtp'?<SmtpPage/>:
-    page==='settings'?<SettingsPage/>:
+  const content = page==='dashboard'?Dashboard():
+    page==='html'?EditorPage():
+    page==='amp'?EditorPage({ampMode:true}):
+    page==='smtp'?SmtpPage():
+    page==='settings'?SettingsPage():
     page==='about'?<><h1 className="title">MAILFORGE STUDIO</h1><p className="subtitle">Advanced HTML & AMP Email Composer and SMTP Delivery Platform</p><div className="card"><p>Desktop application built with Tauri 2, Rust, Tokio, Lettre, SQLite, React, TypeScript and Monaco.</p><p style={{color:'#94a3b8'}}>SMTP submission reports acceptance only. Delivery into a recipient inbox cannot be inferred from an SMTP 2xx response.</p></div></>:
-    <SimpleTablePage kind={page as 'history'|'queue'|'templates'}/>
+    SimpleTablePage({kind:page as 'history'|'queue'|'templates'})
 
   return <div className="app-shell">
     <aside className="sidebar">
       <div className="brand"><div className="brand-mark"><Mail size={17}/></div><span>MAILFORGE</span></div>
-      <nav>{nav.map(item=><button key={item.id} className={`nav-item ${page===item.id?'active':''}`} onClick={()=>setPage(item.id)}><item.icon size={17}/><span>{item.label}</span></button>)}</nav>
+      <nav>{nav.map(item=><button key={item.id} className={`nav-item ${page===item.id?'active':''}`} onClick={()=>navigateTo(item.id)}><item.icon size={17}/><span>{item.label}</span></button>)}</nav>
     </aside>
     <main className="main">
       <header className="topbar"><div style={{display:'flex',alignItems:'center',gap:8,color:'#94a3b8',fontSize:12}}><span>Workspace</span><ChevronRight size={14}/><span style={{color:'#e5edf7'}}>{nav.find(n=>n.id===page)?.label}</span></div><span className="badge">{isTauri()?'Desktop':'Browser preview'}</span></header>
